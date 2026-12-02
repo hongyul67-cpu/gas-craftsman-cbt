@@ -252,12 +252,24 @@ function render(view){
   closeCalc();
   const v = $('#view'); v.innerHTML = '';
   if(!BANK.length) return renderNoBank(v);
-  if(view==='home')     return renderHome(v);
+  if(view==='home')     { renderHome(v); return peMount(v); }
   if(view==='practice') return enterQuiz(v,'practice');
   if(view==='exam')     return enterQuiz(v,'exam');
-  if(view==='cbt')      return renderCbtHome(v);
+  if(view==='cbt')      { renderCbtHome(v); return peMount(v); }
   if(view==='wrong')    return renderWrong(v);
 }
+/* 교사용 시험지 PDF(links/print-exam.js) — 홈·CBT 실전 화면 맨 아래에 단추 자리. 교사가 아니면 비어 있다 */
+function peMount(v){
+  const d=document.createElement('div'); d.id='pePrint'; v.appendChild(d);
+  if(window.PrintExam)PrintExam.refresh();
+}
+window.PRINT_EXAM_CFG={
+  tool:'가스기능사 필기', mount:'#pePrint',
+  isTeacher:()=>PE_TEACHER,
+  sets:()=>EXAMS.map(e=>({id:e.k||e.n,title:e.full||e.t,sub:e.p?('교재 '+e.p+'쪽'):'',group:'CBT 실전 회차',
+    items:(e.items||[]).map(r=>({q:esc(r.q),o:r.o.map(esc),a:r.a,e:esc(r.e)+figHtml(r.i)}))})),
+  css:'.law{margin-top:3px;font-size:.92em}.xfig svg{max-width:100%;height:auto;max-height:60mm}'
+};
 function renderNoBank(v){
   v.appendChild(el('<div class="card"><h3>문제은행을 불러오지 못했습니다</h3>'
     + '<div class="muted">data/bank.js 가 없습니다. 도구 폴더에서 '
@@ -1009,6 +1021,7 @@ function renderWrong(v){
 
    한 번 연 기기는 다음부터 그냥 열리고, 같은 주소의 다른 도구도 함께 풀립니다.
    ══════════════════════════════════════════════════════════════ */
+let PE_TEACHER = false;                 // 교사 암호로 열었나 — 시험지 PDF 단추
 const LOCK_KEY = 'gascbt_v1_pw', SHARED_KEY = 'hong_pw_v1';
 const b64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
 const isoOf = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')
@@ -1116,6 +1129,7 @@ async function unlock(pw, quiet){
     }catch(e){}
 
     document.querySelectorAll('.tab').forEach(t => t.style.display = '');
+    PE_TEACHER = info.role === 'teacher';
     boot();
     if(!quiet && info.role === 'teacher' && info.ms){
       const c = await weekCode(info.ms, info.prefix, mondayOf(new Date()));
@@ -1178,5 +1192,7 @@ if(LOCAL){
 <script src="https://hongyul67-cpu.github.io/links/reset.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/backbar.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/chalk.js"></script>
+<!-- 교사용 시험지 PDF(문제지·정답표·정답·해설지) — 교사 암호로 열었을 때만 단추가 보입니다. 설정은 본문 PRINT_EXAM_CFG -->
+<script src="https://hongyul67-cpu.github.io/links/print-exam.js"></script>
 </body>
 </html>
