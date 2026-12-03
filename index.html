@@ -648,7 +648,7 @@ function renderCbtHome(v){
       <div class="muted" style="margin-top:6px">남은 시간은 실제로 흐른 시간 기준입니다 — 창을 닫아 두어도 시계는 갑니다.</div>
     </div>`));
     $('#cbtRsm').onclick = ()=>{
-      if(ST.cbt.endAt - Date.now() <= 0) return gradeCbt(true);
+      if(ST.cbt.endAt - Date.now() <= 0 && !window.CBTExam) return gradeCbt(true);
       drawCbt();
     };
     $('#cbtDrop').onclick = ()=> ask('보던 시험을 버릴까요?',
@@ -692,6 +692,7 @@ function cbtSlice(){
 function drawCbt(){
   const r = ST.cbt;
   if(!r) return render('cbt');
+  if(window.CBTExam) return examCbt(r);
   setTab('cbt');
   const v = $('#view'); v.innerHTML = '';
   if(ticker){ clearInterval(ticker); ticker = null; }
@@ -792,6 +793,42 @@ function drawCbt(){
   ticker = setInterval(tickClock, 1000);
 }
 
+/* 실전 시험·결과 화면은 공용 cbt-exam.js (11개 CBT 도구가 같은 모양, 실제 시험장 형식).
+   표기한 답·남은 시간은 ST.cbt 에 그대로 저장돼 새로고침해도 이어서 봅니다. 못 불러오면 위의 예전 화면 */
+function examCbt(r){
+  if(ticker){ clearInterval(ticker); ticker = null; }
+  const stu = (()=>{ try{ return JSON.parse(localStorage.getItem('rc_student')||'{}'); }catch(e){ return {}; } })();
+  const who = (stu.cls ? stu.cls + '반 ' : '') + (stu.num ? stu.num + '번 ' : '') + (stu.name || '');
+  const n = r.n;
+  CBTExam.start({ tool: TOOL, title: exT(n) + ' CBT 실전', who: who.trim(),
+    items: r.ids.map((id, i)=>{ const q = EXBY[id], ord = r.ord[i], sj = SUBJ.find(x => x.k === q.u);
+      return { q: esc(q.q), o: ord.map(src => esc(q.o[src])), a: ord.indexOf(q.a),
+               e: esc(q.e) + figHtml(q.i), subject: sj ? sj.t : q.u, no: i + 1 }; }),
+    minutes: CBT_MIN, pass: { score: CFG.passScore }, calc: true,
+    answers: r.answers, startAt: r.startAt, endAt: r.endAt, i: r.i || 0,
+    onChange: st => { if(ST.cbt){ ST.cbt.answers = st.answers; ST.cbt.i = st.i; save(); } },
+    css: '.law{margin-top:3px;font-size:.92em}.xfig svg{max-width:100%;height:auto;max-height:260px}',
+    retryText: '같은 회차 다시', onRetry: ()=>{ ST.cbt = null; save(); startCbt(n); },
+    onExit: ()=>{ ST.cbt = null; save(); go('cbt'); },
+    onFinish: res =>{
+      if(ST.cbt) ST.cbt.answers = res.answers;
+      const g = gradeCbt(Date.now() >= r.endAt);
+      return { html: (g.timeUp ? '<div style="font-weight:800;color:#c92a2a">⏰ 시간이 끝나 그때까지 고른 답으로 채점했습니다.</div>' : '')
+          + '<div class="muted">과목은 문제 내용으로 나눈 것입니다(복원 기출이라 문제지 순서가 과목 순서가 아님). 틀린 문제는 📕 오답노트 탭에도 쌓였습니다.</div>'
+          + '<div class="cbtRsa" style="margin-top:12px"></div>',
+        after: box => cbtSubmitBtn(box.querySelector('.cbtRsa'), g) };
+    } });
+}
+function cbtSubmitBtn(anchor, g){
+  if(!(window.ResultCollector && ResultCollector.attach && anchor)) return;
+  const btn = ResultCollector.attach(anchor, ()=>lastResult, {
+    id:'rcBtn', className:'btn btn-primary',
+    mode: lastResult.mode,
+    extra: [TOOL + ' CBT 실전 ' + exT(g.n) + ' ' + g.pct + '점', g.pass ? '합격선 통과' : '합격선 미만', g.sjLine],
+  });
+  if(btn){ btn.style.width='100%'; btn.textContent = `📤 [CBT 실전 ${exT(g.n)}] 결과 제출`; }
+}
+
 /* 답을 표기해도 화면을 다시 그리지 않습니다 — 다시 그리면 스크롤이 맨 위로 튑니다.
    문제 쪽 보기 단추와 오른쪽 답안 표기란 두 곳만 칠합니다. */
 function markAnswer(i, idx){
@@ -871,6 +908,15 @@ function gradeCbt(timeUp){
   const sjLine = bySj.map(b => b.k + ' ' + b.ok + '/' + b.n).join(' · ');
   ST.cbt = null; save();
 
+  /* 결과 제출 (규약 1) */
+  lastResult = {
+    mode  : TOOL + ' — CBT 실전 ' + exT(n),
+    score : pct, correct: cor, total: r.ids.length,
+    wrong : bad.map(b => (b.i+1) + '번 ' + b.q.q.slice(0,24) + '… → 정답 「' + b.q.o[b.q.a].slice(0,18) + '」'),
+    durationSec : sec,
+  };
+  if(window.CBTExam && CBTExam.isOpen()) return { n, pct, pass, sjLine, timeUp };
+
   setTab('cbt');
   const v = $('#view'); v.innerHTML = '';
   v.appendChild(el(`<div class="card" style="text-align:center">
@@ -885,22 +931,7 @@ function gradeCbt(timeUp){
       <div id="rSubmitAnchor" style="margin-top:12px"></div>
     </div>`));
 
-  /* 결과 제출 (규약 1) */
-  lastResult = {
-    mode  : TOOL + ' — CBT 실전 ' + exT(n),
-    score : pct, correct: cor, total: r.ids.length,
-    wrong : bad.map(b => (b.i+1) + '번 ' + b.q.q.slice(0,24) + '… → 정답 「' + b.q.o[b.q.a].slice(0,18) + '」'),
-    durationSec : sec,
-  };
-  const anchor = $('#rSubmitAnchor');
-  if(window.ResultCollector && ResultCollector.attach && anchor){
-    const btn = ResultCollector.attach(anchor, ()=>lastResult, {
-      id:'rcBtn', className:'btn btn-primary',
-      mode: lastResult.mode,
-      extra: [TOOL + ' CBT 실전 ' + exT(n) + ' ' + pct + '점', pass ? '합격선 통과' : '합격선 미만', sjLine],
-    });
-    if(btn){ btn.style.width='100%'; btn.textContent = `📤 [CBT 실전 ${exT(n)}] 결과 제출`; }
-  }
+  cbtSubmitBtn($('#rSubmitAnchor'), { n, pct, pass, sjLine });
 
   /* 오답노트 */
   if(bad.length){
@@ -1194,5 +1225,6 @@ if(LOCAL){
 <script src="https://hongyul67-cpu.github.io/links/chalk.js"></script>
 <!-- 교사용 시험지 PDF(문제지·정답표·정답·해설지) — 교사 암호로 열었을 때만 단추가 보입니다. 설정은 본문 PRINT_EXAM_CFG -->
 <script src="https://hongyul67-cpu.github.io/links/print-exam.js"></script>
+<script src="https://hongyul67-cpu.github.io/links/cbt-exam.js"></script>
 </body>
 </html>
