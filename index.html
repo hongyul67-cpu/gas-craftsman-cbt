@@ -1046,7 +1046,7 @@ const PRACT_URL  = 'https://hongyul67-cpu.github.io/gas-craftsman-practical/';
 const CX_CSS = '.xfig svg{max-width:100%;height:auto;max-height:260px}';
 const WRONG_N = 20;                     // 오답 다시 풀기 — 최근 오답 몇 문항
 let TEACH = null;                       // 교사 암호로 열었을 때의 정보 — 선생님용 칸에 이번 주 학생 코드
-window.__weekCodeNow = ()=> (TEACH && TEACH.ms) ? weekCode(TEACH.ms, TEACH.prefix, mondayOf(new Date())) : Promise.resolve(null);   // 결과 화면(공용 cbt-exam.js)에 「이번 주 학생 코드」 한 줄 — 교사로 열었을 때만 8자리, 아니면 null
+window.__weekCodeNow = ()=> weekNow(TEACH);   // 결과 화면(공용 cbt-exam.js)에 「이번 주 학생 코드」 한 줄 — 교사로 열었을 때만 8자리, 아니면 null
 const QQ = id => BYID[id] || EXBY[id];  // 문항 찾기(문제은행 · CBT 회차)
 
 function homeFrame(){ const w = document.querySelector('.wrap'); if(w) w.style.display = 'none'; $('#view').innerHTML = ''; }
@@ -1118,9 +1118,9 @@ function toRounds(){
 function homeTeacher(){
   return { html:'<div id="tWeekBox"></div><div id="pePrint"></div>',
     after(box){
-      if(!(TEACH && TEACH.ms)) return;
-      weekCode(TEACH.ms, TEACH.prefix, mondayOf(new Date())).then(c=>{
-        const w = box.querySelector('#tWeekBox'); if(!w) return;
+      if(!isTeacherInfo(TEACH)) return;
+      weekNow(TEACH).then(c=>{
+        const w = box.querySelector('#tWeekBox'); if(!w || !c) return;
         w.innerHTML = '<div class="ch-muted">이번 주 학생 코드 — 오늘부터 다음 월요일까지</div>'
           + '<div style="font-size:24px;font-weight:900;letter-spacing:.08em;margin:2px 0 10px">' + c.slice(0,4) + ' ' + c.slice(4) + '</div>';
       }).catch(()=>{});
@@ -1363,7 +1363,7 @@ function renderWrong(v){
    한 번 연 기기는 다음부터 그냥 열리고, 같은 주소의 다른 도구도 함께 풀립니다.
    ══════════════════════════════════════════════════════════════ */
 let PE_TEACHER = false;                 // 교사 암호로 열었나 — 시험지 PDF 단추
-const LOCK_KEY = 'gascbt_v1_pw', SHARED_KEY = 'hong_pw_v1';
+const LOCK_KEY = 'gascbt_v1_pw', SHARED_KEY = 'hong_pw_v1', SEM_KEY = 'hong_sem_v1';   // SEM_KEY 학기 교사 코드 — 도구 공용
 const b64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
 const isoOf = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')
                                    + '-' + String(d.getDate()).padStart(2,'0');
@@ -1435,6 +1435,13 @@ async function findKey(kek, keys){
 }
 /* 교사용으로 열면 그 주 학생 코드를 계산해 보여 줍니다.
    마스터 시크릿은 교사용으로 감싼 안쪽에만 있어 학생 코드로는 계산할 수 없습니다. */
+/* 교사 — 마스터 암호(시크릿 ms) 또는 학기 교사 코드(시크릿 대신 그 학기 학생 코드 표 codes, 작업지시-학기교사코드.md) */
+const isTeacherInfo = i => !!(i && i.role === 'teacher' && (i.ms || i.codes));
+function weekNow(i){
+  if(!isTeacherInfo(i)) return Promise.resolve(null);
+  const mon = mondayOf(new Date());
+  return i.ms ? weekCode(i.ms, i.prefix, mon) : Promise.resolve(i.codes[isoOf(mon)] || null);
+}
 async function weekCode(msB64, prefix, mon){
   const k = await crypto.subtle.importKey('raw', b64(msB64), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k,
@@ -1468,16 +1475,18 @@ async function unlock(pw, quiet){
     try{
       localStorage.setItem(LOCK_KEY, pw);
       if(!info.exp) localStorage.setItem(SHARED_KEY, pw);   // 만료되는 코드는 공용에 넣지 않습니다
+      else if(info.role === 'teacher' && info.sem) localStorage.setItem(SEM_KEY, pw);   // 학기 교사 코드 — 그 학기 동안 모든 도구가 교사로
     }catch(e){}
 
     document.querySelectorAll('.tab').forEach(t => t.style.display = '');
     PE_TEACHER = info.role === 'teacher';
     TEACH = PE_TEACHER ? info : null;              // 선생님용 칸에 이번 주 학생 코드
     boot();
-    if(!quiet && info.role === 'teacher' && info.ms){
-      const c = await weekCode(info.ms, info.prefix, mondayOf(new Date()));
+    if(!quiet && isTeacherInfo(info)){
+      const c = await weekNow(info);
+      if(c)
       alertCard('이번 주 학생 코드 — ' + c.slice(0,4) + ' ' + c.slice(4),
-                '오늘부터 다음 월요일까지 씁니다. 학생에게 이 코드를 알려 주세요.');
+                (info.sem ? info.sem + '학기 교사 코드로 열었어요. ' : '') + '오늘부터 다음 월요일까지 씁니다. 학생에게 이 코드를 알려 주세요.');
     }
     return true;
   }catch(e){
@@ -1486,6 +1495,7 @@ async function unlock(pw, quiet){
     else if(m === 'NOTYET') say('아직 쓸 수 없는 코드입니다. ' + e.when + '부터 쓸 수 있어요.', 'bad');
     else if(!quiet)         say('암호가 맞지 않습니다.', 'bad');
     try{ localStorage.removeItem(LOCK_KEY); }catch(_){}   // 공용 키는 건드리지 않습니다
+    try{ if(m === 'EXPIRED' && localStorage.getItem(SEM_KEY) === pw) localStorage.removeItem(SEM_KEY); }catch(_){}   // 끝난 학기 교사 코드
     return false;
   }
 }
@@ -1503,9 +1513,8 @@ function alertCard(title, msg){
 function startLocked(){
   lockScreen();
   try{
-    const a = localStorage.getItem(LOCK_KEY), b = localStorage.getItem(SHARED_KEY), t = [];
-    if(a) t.push(a);
-    if(b && b !== a) t.push(b);                    // 이 도구 것 → 도구 공용 것 순서
+    const t = [];                                  // 이 도구 것 → 도구 공용 것 → 학기 교사 코드 순서
+    [LOCK_KEY, SHARED_KEY, SEM_KEY].forEach(k => { const v = localStorage.getItem(k); if(v && t.indexOf(v) < 0) t.push(v); });
     (function next(i){ if(i >= t.length) return;
       unlock(t[i], true).then(ok => { if(!ok) next(i+1); }); })(0);
   }catch(e){}
