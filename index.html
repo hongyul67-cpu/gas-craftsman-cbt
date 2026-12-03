@@ -1046,6 +1046,7 @@ const PRACT_URL  = 'https://hongyul67-cpu.github.io/gas-craftsman-practical/';
 const CX_CSS = '.xfig svg{max-width:100%;height:auto;max-height:260px}';
 const WRONG_N = 20;                     // 오답 다시 풀기 — 최근 오답 몇 문항
 let TEACH = null;                       // 교사 암호로 열었을 때의 정보 — 선생님용 칸에 이번 주 학생 코드
+window.__weekCodeNow = ()=> (TEACH && TEACH.ms) ? weekCode(TEACH.ms, TEACH.prefix, mondayOf(new Date())) : Promise.resolve(null);   // 결과 화면(공용 cbt-exam.js)에 「이번 주 학생 코드」 한 줄 — 교사로 열었을 때만 8자리, 아니면 null
 const QQ = id => BYID[id] || EXBY[id];  // 문항 찾기(문제은행 · CBT 회차)
 
 function homeFrame(){ const w = document.querySelector('.wrap'); if(w) w.style.display = 'none'; $('#view').innerHTML = ''; }
