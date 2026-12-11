@@ -20,7 +20,7 @@ figure{margin:.4em 0}figure img{display:block;width:100%;max-width:410px;height:
 <label>조건별 밀도 비교<textarea name="part2" placeholder="같은 조건의 두 행, 밀도 차이와 단위를 적고 ③을 따로 다룰 이유를 설명하세요." maxlength="600" required></textarea></label>
 <label>상태와 조건<textarea name="part3" placeholder="①과 ④의 상태와 조건을 대조하고 이번 자료로 정할 수 없는 값을 하나 쓰세요." maxlength="600" required></textarea></label>
 <label>주의 분류의 근거<textarea name="part4" placeholder="두 물질에 공통인 카드 문구와 ④에 추가된 문구를 짚고 누리에 대해 판단을 보류할 점을 설명하세요." maxlength="600" required></textarea></label>
-<label>짝의 비교문 수정<textarea name="part5" placeholder="같은 조건의 행 번호·값·단위를 사용해 짝의 메모를 고쳐 쓰세요." maxlength="600" required></textarea></label><button class="primary" type="submit">답안 파일 내려받기</button><p role="status" id="status"></p><p>내려받은 파일을 선생님이 안내한 곳에 제출하세요.</p></form><div class="module-nav"><a href="https://hongyul67-cpu.github.io/gas-craftsman-master/equipment-label.html">4~6차시 · 장치 기능과 안전 표시</a></div></section></main><script>'use strict';
+<label>짝의 비교문 수정<textarea name="part5" placeholder="같은 조건의 행 번호·값·단위를 사용해 짝의 메모를 고쳐 쓰세요." maxlength="600" required></textarea></label><button class="primary" type="submit">답안 파일 내려받기</button><p role="status" id="status"></p><p>내려받은 파일을 선생님이 안내한 곳에 제출하세요.</p></form><div class="module-nav"><a href="https://hongyul67-cpu.github.io/gas-craftsman-master/equipment-label.html">4~6차시 · 장치 기능과 안전 표시</a></div></section></main><script src="gas-weeks.js"></script><script src="gas-weeks-view.js"></script><script>'use strict';
 const slides = Array.from(document.querySelectorAll('.slide'));
 const prev = document.querySelector('#prev');
 const next = document.querySelector('#next');
@@ -79,4 +79,4 @@ form.addEventListener('submit', event => {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url),30000);
   document.querySelector('#status').textContent = '답안 파일을 내려받았습니다. 선생님이 안내한 곳에 제출하세요.';
-});</script><script src="https://hongyul67-cpu.github.io/links/answer-submit.js" defer></script></body></html>
+});</script><script src="https://hongyul67-cpu.github.io/links/answer-submit.js" defer></script><script src="https://hongyul67-cpu.github.io/links/lesson-nav.js" defer></script></body></html>
