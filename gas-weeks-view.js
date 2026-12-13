@@ -27,11 +27,20 @@
     + '@media print{#practice,.wk-links,.wk-sheets{display:none!important}}';
   document.head.append(css);
 
+  /* 그림마다 화살촉 id 가 모두 a 라서, 숨은 장의 촉을 가리키면 화살표 끝이 안 그려진다 → 그림마다 다른 id 로 */
+  let arrowNo = 0;
+  const ownArrows = s => s.querySelectorAll('svg').forEach(g => {
+    const own = {};
+    g.querySelectorAll('marker[id]').forEach(k => { const id = k.id; k.id = own[id] = id + '-wk' + (++arrowNo); });
+    for (const at of ['marker-start', 'marker-mid', 'marker-end']) g.querySelectorAll('[' + at + ']').forEach(e => {
+      const m = /^url\(#([^)]+)\)$/.exec(e.getAttribute(at)); if (m && own[m[1]]) e.setAttribute(at, 'url(#' + own[m[1]] + ')');
+    });
+  });
   const mk = (week, kind, x) => {
     const s = document.createElement('article'); s.className = 'slide wk'; s.hidden = true;
     const small = document.createElement('small'); small.textContent = x.h.split(' · ')[0] + (kind === 'demo' ? '' : ' · 설명');
     const h = document.createElement('h3'); h.textContent = x.h.split(' · ').slice(1).join(' · ');
-    s.append(small, h); s.insertAdjacentHTML('beforeend', x.html); s.dataset.week = week;
+    s.append(small, h); s.insertAdjacentHTML('beforeend', x.html); ownArrows(s); s.dataset.week = week;
     return s;
   };
   const orig = Array.from(box.querySelectorAll('article.slide'));
