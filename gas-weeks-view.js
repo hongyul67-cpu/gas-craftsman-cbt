@@ -114,4 +114,103 @@
   if (pos) new MutationObserver(sync).observe(pos, {childList: true, characterData: true, subtree: true});
   const qw = parseInt(new URLSearchParams(location.search).get('w'), 10);
   setWeek(qw >= a && qw <= b ? qw : a);
+
+
+  function addFilmPlayback(container) {
+    if (!container) return;
+    for (const [index, video] of [...container.querySelectorAll('video')].entries()) {
+      const figure = video.closest('figure');
+      if (!figure || figure.querySelector('.gas-film-play')) continue;
+      const button = document.createElement('button'), state = document.createElement('span');
+      const name = '영상 ' + String.fromCharCode(65 + index);
+      button.type = 'button'; button.className = 'gas-film-play'; button.textContent = name + ' 처음부터 재생';
+      state.setAttribute('role','status');
+      button.onclick = async () => {
+        try {
+          video.currentTime = 0;
+          await video.play();
+          state.textContent = name + ' 재생 중';
+        } catch (error) {
+          state.textContent = '영상을 열 수 없습니다. 아래 장면 기록에서 같은 시각을 확인하세요.';
+        }
+      };
+      video.after(button, state);
+    }
+  }
+
+  // 교사가 보는 원자료와 학생이 기록할 근거를 같은 장에 둔다.
+  const stages = [...box.querySelectorAll('article.slide')];
+  const evidence = [...document.querySelectorAll('#worksheet .evidence')];
+  const model = document.querySelector('#worksheet .model');
+  const cardFor = week => evidence.find(card => {
+    const span = range(card.querySelector('b')?.textContent || '');
+    return span && week >= span[0] && week <= span[1];
+  });
+  for (const [index, stage] of stages.entries()) {
+    const week = +stage.dataset.week;
+    if (!week) continue;
+    const heading = stage.querySelector('h3');
+    let prompt = [...stage.querySelectorAll(':scope > p b, .prompt')].at(-1);
+    if (!prompt) {
+      prompt = document.createElement('p');
+      prompt.textContent = '시범에서 읽은 자료 한 항목과 그 항목이 있는 위치를 짝에게 말해 보세요.';
+      stage.append(prompt);
+    }
+    prompt.classList.add('prompt');
+    if (!stage.classList.contains('wk') && model) {
+      const panel = document.createElement('aside');
+      panel.className = 'gas-stage-evidence';
+      const sample = model.cloneNode(true);
+      sample.querySelectorAll('button,[role="status"]').forEach(node => node.remove());
+      addFilmPlayback(sample);
+      panel.append(sample);
+      const card = cardFor(week);
+      if (card) {
+        const copy = card.cloneNode(true);
+        copy.removeAttribute('id'); copy.hidden = false; panel.append(copy);
+      }
+      // 사진 대신 제공되는 장면 기록을 인쇄할 때도 그 시각을 읽을 수 있다.
+      if (sample.querySelector('video') && week !== 12 && week < 16) {
+        const first = cardFor(12);
+        if (first) { const copy=first.cloneNode(true);copy.removeAttribute('id');copy.hidden=false;panel.append(copy); }
+      }
+      stage.append(panel);
+    }
+  }
+  const params = new URLSearchParams(location.search);
+  function mountStage() {
+    if (!window.SlideActivity || !box.isConnected) return;
+    const stage = stages.find(item => !item.hidden);
+    if (!stage || stage.querySelector(':scope > .slide-activity-nav')) return;
+    const idx = stages.indexOf(stage), week=+stage.dataset.week;
+    const title=stage.querySelector('h3').textContent.trim(), question=stage.querySelector('.prompt').textContent.trim();
+    const target = new URL(location.pathname, location.href);
+    target.searchParams.set('slide', String(idx+1));target.hash='slides';
+    const source=[...stage.children].filter(e=>!e.matches('h3,small,.slide-activity-nav,.wk-swipe'));
+    const opened=window.SlideActivity.mount({
+      title, source, questions:[question,'원자료에서 짝이 다시 찾을 수 있도록 행·사진 위치 또는 영상 시각을 기록하세요.'],
+      items:[{label:'이 주의 짝 실습·인쇄지',url:'handout/class-w'+pad(week)+'.html'},
+        {label:'원래 단원별 교재 목차',url:'https://hongyul67-cpu.github.io/gas-craftsman-master/?bp-order=1'}],
+      url:target.href, key:'gas/'+location.pathname.split('/').at(-1)+'/'+(idx+1),
+      anchor:stage.lastElementChild, where:'afterend',
+      current:params.get('slide')===String(idx+1)
+    });
+    if (opened) addFilmPlayback(document.getElementById('slide-activity-record'));
+  }
+  function startStage() {
+    const requested=Number(params.get('slide'));
+    if (Number.isInteger(requested) && requested>=1 && requested<=stages.length) window.showSlide(requested-1);
+    mountStage();
+    if (pos && box.isConnected) new MutationObserver(mountStage).observe(pos,{childList:true,characterData:true,subtree:true});
+  }
+  const stageStyle=document.createElement('style');
+  stageStyle.textContent='.gas-stage-evidence{margin:.75rem 0}.gas-stage-evidence img{max-width:100%;height:auto}.gas-stage-evidence video{width:min(100%,300px)}@media print{body.slide-activity-page main#slide-activity-record{display:block!important}body.slide-activity-page .gas-stage-evidence video{display:none}body.slide-activity-page .model,body.slide-activity-page .evidence{margin:2mm 0;padding:2mm}body.slide-activity-page .gas-stage-evidence img{max-height:65mm;object-fit:contain}}';
+  document.head.append(stageStyle);
+  function attachStage() {
+    if (window.SlideActivity) {startStage();return;}
+    const script=document.createElement('script');
+    script.src=['file:'].includes(location.protocol)||['localhost','127.0.0.1'].includes(location.hostname)?'../links/slide-activity.js':'https://hongyul67-cpu.github.io/links/slide-activity.js';
+    script.onload=startStage;document.head.append(script);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attachStage,{once:true});else attachStage();
 })();
