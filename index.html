@@ -1061,13 +1061,11 @@ function homeTop(){
     foot:'합격 기준 — 100점 만점에 60점 이상(60문항 중 36문항)<br>문항 출처: 「나합격 가스기능사 필기」(삼원북스) — 수업 목적으로만 씁니다' };
 }
 function learnModes(){
-  return [{ id:'tableLab', kind:'learn', icon:'📋', title:'1~3차시 · 가스 물성표와 비교 조건', href:'property-table.html', desc:'주차별 슬라이드 · A4 학습지 · 개인 파일 과제' },
-          { id:'learn', kind:'learn', icon:'📖', title:'개념 먼저 보기', href:MASTER_URL,
+  return [{ id:'learn', kind:'learn', icon:'📖', title:'개념 먼저 보기', href:MASTER_URL,
             desc:'가스기능사 마스터 — 개념 카드 445장·그림 116장, 게임 3종과 수업 슬라이드도 그쪽에' }];
 }
 function linkModes(){
-  return [{ id:'videoNote', kind:'link', icon:'🎞️', title:'7~9차시 · 영상 관찰과 필답 근거', href:PRACT_URL+'observation-note.html', desc:'가상 영상 두 편 · 인쇄 학습지 · 파일 과제' },
-          { id:'practical', kind:'link', icon:'🧯', title:'가스기능사 실기', href:PRACT_URL,
+  return [{ id:'practical', kind:'link', icon:'🧯', title:'가스기능사 실기', href:PRACT_URL,
             desc:'필답형·동영상 — 필기를 마쳤으면 이어서. 계급(RP)은 세 도구가 같이 씁니다' }];
 }
 function rankNow(){
@@ -1554,6 +1552,6 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 <!-- 교사용 시험지 PDF(문제지·정답표·정답·해설지) — 교사 암호로 열었을 때만 단추가 보입니다. 설정은 본문 PRINT_EXAM_CFG -->
 <script src="https://hongyul67-cpu.github.io/links/print-exam.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/cbt-exam.js"></script>
-<script src="https://hongyul67-cpu.github.io/links/cbt-home.js"></script>   <!-- 첫 화면 공용 틀 — cbt-exam.js 다음 -->
+<script src="https://hongyul67-cpu.github.io/links/cbt-home.js?v=448fe74"></script>   <!-- 첫 화면 공용 틀 — cbt-exam.js 다음 -->
 <script src="https://hongyul67-cpu.github.io/links/lesson-nav.js" defer></script></body>
 </html>
