@@ -149,6 +149,15 @@
   .sc-grp .ch-ol{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:800;font-size:13.5px;margin:0 0 6px}
   .xlab{margin-top:6px;color:#5a6878;font-size:.85em}
 </style>
+<style>
+  .gas-data a{display:inline-block;line-height:1.5;color:#125389;border:1px solid #becfdd;border-radius:9px;margin:3px 4px 3px 0;padding:9px 12px;font-weight:700}
+  .gas-data p{margin:8px 0;line-height:1.55}
+  .gas-data,.ch-root .ch-mode,.ch-root .ch-sec,.cx-root .cx-c,.cx-root .cx-ex,.xfig,.xfig figure{max-width:100%;min-width:0;overflow-wrap:anywhere}
+  .cx-root .cx-qin .cx-ex,.cx-root .cx-qin .cx-qtext{white-space:pre-line}
+  .xfig figure,.xfig svg{white-space:normal}
+  .cx-root .cx-ex .law{margin-top:.6em;color:#75500b;font-size:.91em}
+  @media(max-width:420px){#ch-root .ch-mode .ch-mt,#ch-root .ch-mode .ch-md{word-break:keep-all;overflow-wrap:anywhere}#ch-root .ch-mode .ch-mt{gap:3px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -182,7 +191,7 @@
    여기서 지키는 것 (_작업/가스기능사 전사/검수보고.md)
      1. 무작위 뽑기에서 같은 문제(d — 앞 회차에 이미 나온 것)는 뺀다. CBT 실전은 회차 그대로
      2. 문제도 보기도 섞는다. 단 해설이 보기 번호를 가리키는 문항(x)은 보기를 안 섞는다
-     3. 법령이 바뀌었을 수 있는 문항(l)은 해설 아래 한 줄로 알린다(정답은 책대로)
+     3. 법령이 바뀌었을 수 있는 문항(l)은 해설 아래 한 줄로 알린다(법령·용어 보완 반영)
      4. 범위는 회차(또는 예상문제 챕터) × 과목(안전 · 장치 · 일반)
    ══════════════════════════════════════════════════════════════ */
 
@@ -212,11 +221,11 @@ function figHtml(id){
   let s = '';
   try{
     const k = window.figKeyOf ? window.figKeyOf(id) : '';
-    if(k && window.FIG && FIG.has(k)) s += '<div class="xfig">' + FIG.figure(k) + '</div>';
+    if(k && !(BYID[id] && BYID[id].hideFig) && window.FIG && FIG.has(k)) s += '<div class="xfig">' + FIG.figure(k) + '</div>';
   }catch(e){ console.warn('fig', e); }
   const r = BYID[id];
-  if(r && r.l) s += '<div class="law">⚖️ 법령이 바뀌었을 수 있는 문항입니다 — ' + esc(r.l)
-       + '. 정답은 교재(2022년 기준) 그대로입니다.</div>';
+  if(r && (r.l || r.u === '안전')) s += '<div class="law">기출 학습용 · '
+    + (r.l ? esc(r.l) + ' ' : '') + '법령과 기술기준은 적용 시점과 시설에 따라 달라집니다.</div>';
   return s;
 }
 
@@ -523,7 +532,7 @@ function finish(v){
   const pct  = Math.round(cor / n * 100);
   const sec  = quiz.spent;
   const part = quiz.mode === 'exam' ? '종합시험' : '연습';
-  const pass = pct >= CFG.passScore;
+  const pass = cor * 100 >= CFG.passScore * n;
   const mode = quiz.mode;
 
   ST.run = null; save();                        // 끝났으니 이어 풀기 기록은 지웁니다
@@ -532,7 +541,7 @@ function finish(v){
   v.appendChild(el(`<div class="card" style="text-align:center">
       <div class="score">${pct}점</div>
       <div class="muted">${n}문항 중 ${cor}개 정답 · ${Math.floor(sec/60)}분 ${sec%60}초</div>
-      <div style="margin-top:8px"><span class="pill ${pass?'ok':'no'}">${pass?'합격선(60점) 넘었습니다':'합격선 60점까지 조금 더'}</span></div>
+      <div style="margin-top:8px"><span class="pill ${pass?'ok':'no'}">${pass?'합격선(60점 이상)에 도달했습니다':'합격선 60점까지 조금 더'}</span></div>
       <div id="rankBox" style="margin-top:12px"></div>
       <div id="rSubmitAnchor" style="margin-top:12px"></div>
     </div>`));
@@ -820,7 +829,7 @@ function examCbt(r){
     items: r.ids.map((id, i)=>{ const q = EXBY[id], ord = r.ord[i], sj = SUBJ.find(x => x.k === q.u);
       return { q: esc(q.q), o: ord.map(src => esc(q.o[src])), a: ord.indexOf(q.a),
                e: esc(q.e) + figHtml(q.i), subject: sj ? sj.t : q.u, no: i + 1 }; }),
-    minutes: CBT_MIN, pass: { score: CFG.passScore }, calc: true,
+    minutes: CBT_MIN, pass: { score: CFG.passScore, exactTotal:true }, calc: true,
     answers: r.answers, startAt: r.startAt, endAt: r.endAt, i: r.i || 0,
     onChange: st => { if(ST.cbt){ ST.cbt.answers = st.answers; ST.cbt.i = st.i; save(); } },
     css: '.law{margin-top:3px;font-size:.92em}.xfig svg{max-width:100%;height:auto;max-height:260px}',
@@ -914,7 +923,7 @@ function gradeCbt(timeUp){
     }
   });
   const pct  = Math.round(cor / r.ids.length * 100);
-  const pass = pct >= CFG.passScore;
+  const pass = cor * 100 >= CFG.passScore * r.ids.length;
   const n = r.n;
   const bySj = SUBJ.map(x => {
     const its = r.ids.map((id, i) => ({ q: EXBY[id], i })).filter(o => o.q.u === x.k);
@@ -1058,7 +1067,7 @@ function leaveHome(){
 function homeTop(){
   return { tool:'가스기능사 필기 CBT', icon:'🔥',
     sub: BANK.length ? '기출 ' + EXAMS.length + '회 · 문제은행 ' + BANK.length + '문항' : '교재 기출문항 — 암호로 잠금',
-    foot:'합격 기준 — 100점 만점에 60점 이상(60문항 중 36문항)<br>문항 출처: 「나합격 가스기능사 필기」(삼원북스) — 수업 목적으로만 씁니다' };
+    foot:'합격 기준 — 100점 만점에 60점 이상(60문항 중 36문항)<br>「나합격 가스기능사 필기」(삼원북스) 기반 수업용 · 일부 문항과 해설 보완' };
 }
 function learnModes(){
   return [{ id:'learn', kind:'learn', icon:'📖', title:'개념 먼저 보기', href:MASTER_URL,
@@ -1098,10 +1107,19 @@ function homeNew(toCbt){
   if(res.length) secs.push({ id:'resume', type:'list', title:'⏯️ 풀던 것이 있습니다', desc:'창을 닫았다 열어도 이어서 풀 수 있어요', items:res });
   secs.push(scopeSection());
   secs.push(roundsSection());
+  secs.push({ id:'gas-data', type:'html', fold:true, title:'물성표 연습과 기준 확인',
+    html:'<div class="gas-data"><p>온도와 압력이 같은 자료끼리 비교하고, 보기에서 단위와 가정을 먼저 찾으세요.</p>'
+      + '<a href="property-table.html?w=3#slides">끓는점과 상태 비교 · 그림과 두 문제</a> '
+      + '<a href="handout/class-w03.html#practice">같은 사례 PC 활동지</a> '
+      + '<a href="handout/class-w03.html?paper=1">A4 인쇄</a>'
+      + '<p>교재 기준의 기출과 응용 문제를 함께 제공합니다. 수치와 점검 주기는 현장 지침으로 사용하지 마세요.</p>'
+      + '<a href="https://www.q-net.or.kr/crf005.do?gId=&amp;gSite=Q&amp;id=crf00503s02&amp;jmCd=6335" target="_blank" rel="noopener noreferrer">큐넷 시험 안내</a> '
+      + '<a href="https://www.law.go.kr/" target="_blank" rel="noopener noreferrer">국가법령정보센터</a> '
+      + '<a href="https://www.kgs.or.kr/kgsmain/kgs/acde/view.do" target="_blank" rel="noopener noreferrer">한국가스안전공사</a></div>' });
   CBTHome.render({ tool:top.tool, icon:top.icon, sub:top.sub,
     stats:[{ value:BANK.length, label:'문제은행 문항' }, { value:EXAMS.length + '회', label:'CBT 실전 회차' },
            { value:w, label:'오답노트' }].concat(rk ? [{ value:rk.value, label:'내 계급', sub:rk.sub }] : []),
-    lock:{ open:true, title:'교재 문항 ' + BANK.length + '문항 열림' + (PE_TEACHER ? ' · 교사용' : '') },
+    lock:{ open:true, title:'기출·응용 연습용 · 현장 적용 전 최신 법령과 기술기준을 확인하세요.' },
     modes, sections:secs,
     teacher: PE_TEACHER ? homeTeacher() : null,
     foot: top.foot });
@@ -1116,7 +1134,7 @@ function toRounds(){
   s.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 function homeTeacher(){
-  return { html:'<div id="tWeekBox"></div><div id="pePrint"></div>',
+  return { title:'교사용 도구 · 학생 코드와 시험지 인쇄', html:'<div id="tWeekBox"></div><div id="pePrint"></div>',
     after(box){
       if(!isTeacherInfo(TEACH)) return;
       weekNow(TEACH).then(c=>{
@@ -1256,7 +1274,7 @@ function cxRun(run){
   ST.run = run; save();
   CBTExam.start({ tool:TOOL, title:part, who:whoNow(), practice:prac,
     minutes: prac ? undefined : 0,                // 종합시험 — 시간 제한 없음
-    pass: prac ? undefined : { score:CFG.passScore },
+    pass: prac ? undefined : { score:CFG.passScore, exactTotal:true },
     items: run.ids.map((id, k)=> cxItem(QQ(id), run.ord[k], k)), subjects:SUBJ.map(x => x.t),
     answers: run.answers, i: run.i || 0, css:CX_CSS, calc:true,
     above:'.fx-banner,.fx-p,.fx-combo,.fx-flash,.ovl',
@@ -1482,12 +1500,7 @@ async function unlock(pw, quiet){
     PE_TEACHER = info.role === 'teacher';
     TEACH = PE_TEACHER ? info : null;              // 선생님용 칸에 이번 주 학생 코드
     boot();
-    if(!quiet && isTeacherInfo(info)){
-      const c = await weekNow(info);
-      if(c)
-      alertCard('이번 주 학생 코드 — ' + c.slice(0,4) + ' ' + c.slice(4),
-                (info.sem ? info.sem + '학기 교사 코드로 열었어요. ' : '') + '오늘부터 다음 월요일까지 씁니다. 학생에게 이 코드를 알려 주세요.');
-    }
+    // 학생 코드는 첫 화면 맨 아래 교사용 도구에서만 확인.
     return true;
   }catch(e){
     const m = e && e.message;
