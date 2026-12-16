@@ -177,19 +177,118 @@
       stage.append(panel);
     }
   }
+  const propertyLesson = location.pathname.endsWith('/property-table.html');
+  if (propertyLesson) {
+  const checks = [
+  [
+    "무엇의 밀도인지 알려면 어떤 열이 필요할까요?",
+    "물질과 상태를 담은 두 열을 먼저 짚습니다. ①은 모아의 기체이고, 20 °C와 절대압력 100 kPa에서의 밀도가 1.20 kg/m³입니다."
+  ],
+  [
+    "P-1의 머리글에서 단위를 찾아 쓰세요. 온도 (   ) · 절대압력 (    ) · 밀도 (    )",
+    "온도는 °C, 절대압력은 kPa, 밀도는 g/L입니다. 마지막 열의 숫자는 그 조건에서 기체 1 L의 질량이 몇 g인지 알려 줍니다."
+  ],
+  [
+    "다른 온도의 기록도 같은 칸에 섞어도 될까요?",
+    "다른 온도의 값은 구분합니다. ①과 ②는 모두 20 °C에서 절대압력 100 kPa인 기체이고 단위도 같습니다. ③은 40 °C입니다."
+  ],
+  [
+    "두 밀도를 비교하기 전에 같아야 할 것 네 가지: 상태 · (    ) · (    ) · 단위",
+    "빈칸은 온도와 압력입니다. P-2의 ① 메탄과 ② 프로판은 모두 기체이고 0 °C, 절대압력 101.3 kPa, 단위 g/L가 같습니다. ③ 프로판은 20 °C이므로 ①과 온도가 다릅니다."
+  ],
+  [
+    "상태가 다를 때 밀도 칸을 비워 둔 이유를 설명해 보세요.",
+    "④는 액체이고 밀도는 미제공입니다. 기체 상태인 ①이나 ③의 수치를 대신 쓸 수 없습니다. ‘미제공’과 0은 뜻이 다릅니다."
+  ],
+  [
+    "1기압에서 녹는점보다 높은 물질이 끓는점보다 높으면 (    ), 낮으면 (    ) 상태입니다.",
+    "이 표의 1기압 조건에서는 끓는점보다 높으면 기체, 녹는점과 끓는점 사이면 액체입니다. 프로판의 끓는점은 −42 °C이므로 ㉠ −50 °C는 액체, ㉡ 20 °C는 기체입니다."
+  ],
+  [
+    "표의 빈칸에 임의로 특성을 넣으면 무엇이 달라질까요?",
+    "자료에 없는 특성을 확인된 사실처럼 보이게 합니다. 모아 액체 카드의 문구를 누리의 빈칸에 옮기지 말고 해당 자료가 없다는 점을 적습니다."
+  ],
+  [
+    "뜻을 짝지으세요: 가연성 · 조연성 · 불연성 ↔ 가 타지 않고 돕지 않는다 · 나 스스로 탄다 · 다 타는 것을 돕는다",
+    "가연성은 나, 조연성은 다, 불연성은 가입니다. 스스로 타는 것과 다른 물질이 타도록 돕는 것은 다릅니다. 연소성만으로 독성 여부를 판단하지 않습니다."
+  ],
+  [
+    "다른 사람이 같은 두 행을 다시 찾을 수 있게 무엇을 남길까요?",
+    "행 번호 ①과 ②, 물질명, 기체, 20 °C, 절대압력 100 kPa, 단위 kg/m³를 남깁니다. 같은 조건의 값은 모아 1.20, 누리 1.80입니다. 문구 하나로 모든 성질이 같다고 볼 수 없습니다."
+  ],
+  [
+    "비중(공기 = 1) = 분자량 ÷ (   ). 비중이 1보다 크면 공기보다 (    ).",
+    "이 예에서 공기의 평균 분자량은 약 29입니다. 같은 온도와 압력에서 공기보다 무거우면 비중이 1보다 큽니다. 예를 들어 프로판의 비중은 약 44 ÷ 29 = 1.52입니다."
+  ]
+];
+  for (const [i, stage] of stages.entries()) {
+    const demo = stage.querySelector('.wk-ex');
+    const reference = stage.querySelector('.wk-ref');
+    const visual = reference || stage.querySelector('.gas-stage-evidence');
+    const first = stage.querySelector('h3');
+    if (first && visual) first.after(visual);
+    if (demo && reference) {
+      const week = Number(stage.dataset.week);
+      const cap = reference.querySelector('.hd-cap');
+      const explanation = reference.querySelector('p:not(.hd-cap)');
+      const headers = reference.querySelectorAll('table thead tr:first-child th');
+      const teaching = document.createElement('details');
+      teaching.className = 'gas-model';
+      teaching.innerHTML = '<summary>교사 시범과 풀이</summary>';
+      if (week === 1) {
+        ['온도 (°C)', '절대압력 (kPa)', '밀도 (g/L)'].forEach((name, j) => { headers[3+j].textContent = name; });
+      } else if (week === 2) {
+        cap.textContent = '물성표 P-2 · 실제 물질 예시 · 모두 기체, 절대압력 101.3 kPa';
+        const label = document.createElement('p');
+        label.className = 'hd-cap';
+        label.textContent = '수업 학습지 표 · 가상 물질, 절대압력 100 kPa';
+        reference.querySelectorAll('table')[1].before(label);
+      } else if (week === 3) {
+        explanation.textContent = '관찰 기록은 모두 1기압이고 각 물질의 녹는점보다 높은 온도입니다.';
+      } else if (week === 4) {
+        headers[2].textContent = '독성 표시';
+        const note = document.createElement('p');
+        note.textContent = '‘없음’은 이 교육용 표의 독성 칸에 표시가 없다는 뜻입니다. 다른 위험이 없거나 안전하다는 뜻은 아닙니다.';
+        cap.after(note);
+        teaching.append(explanation);
+        reference.querySelector('.hd-two').style.gridTemplateColumns = '1fr';
+      } else if (week === 5) {
+        cap.textContent = '분자량과 비중 · 공기를 1로 두고 같은 온도와 압력에서 비교합니다.';
+        explanation.textContent = '그림의 ㉠은 바닥 쪽, ㉡은 천장 쪽입니다. 그림만으로 실제 가스의 분포를 단정할 수 없습니다.';
+      }
+      demo.before(teaching);
+      teaching.append(demo);
+    }
+    const [question, reason] = checks[i];
+    const label = stage.querySelector('.prompt');
+    const row = label.closest('p') || label;
+    const review = document.createElement('section');
+    review.className = 'lesson-recap';
+    review.innerHTML = '<details><summary>같이 복습하자</summary><p class="prompt"></p><details><summary>근거 보기</summary><p></p></details></details>';
+    review.querySelector('.prompt').textContent = question;
+    review.querySelector('details details p').textContent = reason;
+    row.remove();
+    stage.append(review);
+  }
+  css.textContent += '.lesson-recap{border:1px solid #8dc8bd;border-radius:.7rem;padding:.75rem 1rem;margin:1rem 0;background:#f3fcfa;color:#123942}.lesson-recap summary{cursor:pointer;font-weight:750;line-height:1.7;color:#005c56}.lesson-recap details details{border-top:1px solid #beded8;padding-top:.6rem}.lesson-recap p{font-size:1rem;line-height:1.65;color:#163841}.lesson-recap summary:focus-visible{outline:2px solid #08695e}';
+  css.textContent += '.gas-model summary{cursor:pointer;font-weight:700;color:#185467;padding:.65rem;background:#ebf6fb;border-radius:.5rem}.gas-model p{line-height:1.6}.lesson-recap,.gas-model,.wk-ref{overflow-wrap:anywhere}#slide-activity-record .wk-ref table{width:100%!important;border-collapse:collapse}#slide-activity-record .wk-ref :is(th,td){padding:.18em .25em;border:1px solid #91a1ae}#slide-activity-record .wk-ref th{background:#eff5fa}#slide-activity-record .wk-ref svg{max-width:100%;height:auto}#slide-activity-record .wk-ref{overflow-x:auto} @media print{body.slide-activity-page #slide-activity-record .gssl{display:block!important;margin:1.5mm auto}body.slide-activity-page #slide-activity-record .gssl svg{display:block;max-height:47mm;margin:auto}#slide-activity-record .wk-ref{overflow:visible;font-size:10pt}#slide-activity-record .wk-ref p{margin:1.5mm 0}#slide-activity-record .wk-ref svg{max-height:41mm}#slide-activity-record .wk-ref :is(th,td){font-size:9.5pt}}';
+  }
   const params = new URLSearchParams(location.search);
   function mountStage() {
     if (!window.SlideActivity || !box.isConnected) return;
+    if (propertyLesson) box.querySelectorAll('article[hidden] .lesson-recap details[open],article[hidden] .gas-model[open]').forEach(el => { el.open = false; });
     const stage = stages.find(item => !item.hidden);
     if (!stage || stage.querySelector(':scope > .slide-activity-nav')) return;
     const idx = stages.indexOf(stage), week=+stage.dataset.week;
     const title=stage.querySelector('h3').textContent.trim(), question=stage.querySelector('.prompt').textContent.trim();
     const target = new URL(location.pathname, location.href);
     target.searchParams.set('slide', String(idx+1));target.hash='slides';
-    const source=[...stage.children].filter(e=>!e.matches('h3,small,.slide-activity-nav,.wk-swipe'));
+    const source = propertyLesson
+      ? [...stage.querySelectorAll(':scope > .wk-ref,:scope > .gas-stage-evidence,:scope > figure')]
+      : [...stage.children].filter(e=>!e.matches('h3,small,.slide-activity-nav,.wk-swipe'));
     const opened=window.SlideActivity.mount({
-      title, source, questions:[question,'원자료에서 짝이 다시 찾을 수 있도록 행·사진 위치 또는 영상 시각을 기록하세요.'],
-      items:[{label:'이 주의 짝 실습·인쇄지',url:'handout/class-w'+pad(week)+'.html'},
+      title, source, questions:[question,propertyLesson ? '짝이 같은 근거를 찾을 수 있도록 표 이름과 행·열 또는 그림의 위치를 적으세요.' : '원자료에서 짝이 다시 찾을 수 있도록 행·사진 위치 또는 영상 시각을 기록하세요.'],
+      items:[{label:propertyLesson && !stage.classList.contains('wk') ? '응용 · 이 주의 짝 실습·인쇄지' : '이 주의 짝 실습·인쇄지',url:'handout/class-w'+pad(week)+'.html'},
         {label:'원래 단원별 교재 목차',url:'https://hongyul67-cpu.github.io/gas-craftsman-master/?bp-order=1'}],
       url:target.href, key:'gas/'+location.pathname.split('/').at(-1)+'/'+(idx+1),
       anchor:stage.lastElementChild, where:'afterend',
